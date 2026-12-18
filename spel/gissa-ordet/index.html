@@ -1,0 +1,116 @@
+<!DOCTYPE html>
+<html lang="sv">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Gissa ordet – Ordspel</title>
+<meta name="claude:search" content="Gissa ordet, en variant av hänga gubbe utan gubbe, för SFI-deltagare. Gissa bokstäver på ett svenskt tangentbord med å, ä och ö, med hjärtan som liv och en bild som tips.">
+<link rel="stylesheet" href="../../gemensam/stil.css">
+<style>
+.ord{display:flex;justify-content:center;gap:12px;flex-wrap:wrap;margin:14px 0}
+.ord span{width:40px;height:52px;border-bottom:4px solid var(--text);font-size:30px;font-weight:800;display:grid;place-items:center;text-transform:uppercase}
+.liv{text-align:center;font-size:24px;letter-spacing:2px;min-height:34px}
+.bildtips{text-align:center;font-size:64px;min-height:76px;line-height:76px}
+.tangenter{display:grid;grid-template-columns:repeat(8,minmax(0,1fr));gap:6px;margin-top:10px}
+.tangent{min-height:48px;border:0;border-radius:10px;background:var(--kort);border:1px solid var(--linje);font-size:20px;font-weight:700;text-transform:uppercase}
+.tangent.rätt{background:#dff1e5;border-color:var(--ok);color:var(--ok)}
+.tangent.fel{background:#f6e1dc;border-color:var(--fel);color:var(--fel)}
+.knappar{display:flex;gap:8px;justify-content:center;flex-wrap:wrap;margin-top:12px}
+</style>
+</head>
+<body>
+<main class="sida">
+  <div class="topp">
+    <a class="tillbaka" href="../../index.html">← Alla spel</a>
+    <h1>Gissa ordet</h1>
+    <button class="ljud" id="ljud"></button>
+  </div>
+  <div id="yta"></div>
+</main>
+<script src="../../gemensam/gemensam.js"></script>
+<script>
+const yta = document.getElementById('yta');
+Ordspel.ljudknapp(document.getElementById('ljud'));
+const BOKSTÄVER = 'abcdefghijklmnopqrstuvwxyzåäö'.split('');
+const LIV = 7, RUNDA = 6;
+
+function meny() {
+  Ordspel.valjare(yta, { minOrd: 4 }, (ord, tema) => spela(ord, tema));
+}
+
+function spela(alla, tema) {
+  const lista = Ordspel.blanda(alla).slice(0, RUNDA);
+  let nr = 0, rättaOrd = 0;
+
+  const visa = () => {
+    const o = lista[nr], w = o.ord.toLowerCase();
+    const gissat = new Set();
+    let liv = LIV, bildVisad = false, slut = false;
+    yta.innerHTML = `
+      <div class="statusrad"><span>${tema} · ord ${nr + 1} av ${lista.length}</span><span>Rätt: <b>${rättaOrd}</b></span></div>
+      <div class="ruta">
+        <div class="liv" id="liv" aria-live="polite"></div>
+        <div class="bildtips" id="bild" aria-hidden="true"></div>
+        <div class="ord" id="ord"></div>
+        <p class="meddelande" id="medd"></p>
+        <div class="tangenter" id="tangenter">${BOKSTÄVER.map(l => `<button class="tangent" data-l="${l}">${l}</button>`).join('')}</div>
+        <div class="knappar">
+          ${o.bild ? '<button class="knapp ljus" id="visaBild">Visa bild</button>' : ''}
+          <button class="knapp" id="nasta" hidden>Nästa ord</button>
+        </div>
+      </div>`;
+    const medd = document.getElementById('medd');
+
+    const rita = () => {
+      document.getElementById('liv').textContent = '❤️'.repeat(liv) + '🤍'.repeat(LIV - liv);
+      document.getElementById('ord').innerHTML = [...w].map(l =>
+        `<span>${gissat.has(l) || slut || !BOKSTÄVER.includes(l) ? l : ''}</span>`).join('');
+      document.getElementById('bild').textContent = bildVisad || slut ? (o.bild || '') : '';
+    };
+    const avsluta = vann => {
+      slut = true; rita();
+      if (vann) { rättaOrd++; medd.textContent = `Rätt! ${Ordspel.medArtikel(o)}`; medd.className = 'meddelande ok'; }
+      else { medd.textContent = `Ordet var: ${Ordspel.medArtikel(o)}`; medd.className = 'meddelande fel'; }
+      Ordspel.tala(Ordspel.medArtikel(o));
+      document.getElementById('tangenter').querySelectorAll('button').forEach(b => b.disabled = true);
+      const vb = document.getElementById('visaBild'); if (vb) vb.hidden = true;
+      const n = document.getElementById('nasta'); n.hidden = false;
+      n.textContent = nr + 1 < lista.length ? 'Nästa ord' : 'Se resultat'; n.focus();
+      n.onclick = () => { nr++; nr < lista.length ? visa() : klar(); };
+    };
+    const gissa = l => {
+      if (slut || gissat.has(l)) return;
+      gissat.add(l);
+      const k = document.querySelector(`.tangent[data-l="${l}"]`);
+      if (w.includes(l)) { k.classList.add('rätt'); medd.textContent = ''; }
+      else { k.classList.add('fel'); liv--; medd.textContent = `Inget ${l.toUpperCase()}.`; medd.className = 'meddelande fel'; }
+      k.disabled = true; rita();
+      if ([...w].every(x => gissat.has(x) || !BOKSTÄVER.includes(x))) avsluta(true);
+      else if (liv <= 0) avsluta(false);
+    };
+    document.getElementById('tangenter').onclick = e => { const b = e.target.closest('[data-l]'); if (b) gissa(b.dataset.l); };
+    const vb = document.getElementById('visaBild');
+    if (vb) vb.onclick = () => { bildVisad = true; vb.hidden = true; rita(); };
+    document.onkeydown = e => { const l = e.key.toLowerCase(); if (BOKSTÄVER.includes(l)) gissa(l); };
+    rita();
+  };
+
+  const klar = () => {
+    document.onkeydown = null;
+    yta.innerHTML = `
+      <div class="ruta klar">
+        <div class="stor">${rättaOrd >= lista.length - 1 ? '🌟' : '👍'}</div>
+        <h2>Klart!</h2>
+        <p>Du klarade <b>${rättaOrd}</b> av ${lista.length} ord.</p>
+        <p class="dim">${lista.map(o => (o.bild || '') + ' ' + Ordspel.medArtikel(o)).join(' · ')}</p>
+        <p><button class="knapp" id="igen">Spela igen</button> <button class="knapp ljus" id="meny">Byt tema</button></p>
+      </div>`;
+    document.getElementById('igen').onclick = () => spela(alla, tema);
+    document.getElementById('meny').onclick = meny;
+  };
+  visa();
+}
+meny();
+</script>
+</body>
+</html>

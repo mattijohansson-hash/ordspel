@@ -1,0 +1,155 @@
+{
+  "namn": "SFI A–B",
+  "teman": [
+    {
+      "namn": "Mat och dryck",
+      "ord": [
+        { "ord": "bröd", "artikel": "ett", "bild": "🍞" },
+        { "ord": "ost", "artikel": "en", "bild": "🧀" },
+        { "ord": "mjölk", "artikel": "en", "bild": "🥛" },
+        { "ord": "ägg", "artikel": "ett", "bild": "🥚" },
+        { "ord": "kaffe", "artikel": "ett", "bild": "☕" },
+        { "ord": "te", "artikel": "ett", "bild": "🍵" },
+        { "ord": "vatten", "artikel": "ett", "bild": "💧" },
+        { "ord": "fisk", "artikel": "en", "bild": "🐟" },
+        { "ord": "ris", "artikel": "ett", "bild": "🍚" },
+        { "ord": "soppa", "artikel": "en", "bild": "🍲" },
+        { "ord": "kaka", "artikel": "en", "bild": "🍪" },
+        { "ord": "glass", "artikel": "en", "bild": "🍦" }
+      ]
+    },
+    {
+      "namn": "Frukt och grönsaker",
+      "ord": [
+        { "ord": "äpple", "artikel": "ett", "bild": "🍎" },
+        { "ord": "banan", "artikel": "en", "bild": "🍌" },
+        { "ord": "päron", "artikel": "ett", "bild": "🍐" },
+        { "ord": "apelsin", "artikel": "en", "bild": "🍊" },
+        { "ord": "citron", "artikel": "en", "bild": "🍋" },
+        { "ord": "jordgubbe", "artikel": "en", "bild": "🍓" },
+        { "ord": "tomat", "artikel": "en", "bild": "🍅" },
+        { "ord": "morot", "artikel": "en", "bild": "🥕" },
+        { "ord": "potatis", "artikel": "en", "bild": "🥔" },
+        { "ord": "gurka", "artikel": "en", "bild": "🥒" },
+        { "ord": "lök", "artikel": "en", "bild": "🧅" },
+        { "ord": "druva", "artikel": "en", "bild": "🍇" }
+      ]
+    },
+    {
+      "namn": "Kläder",
+      "ord": [
+        { "ord": "jacka", "artikel": "en", "bild": "🧥" },
+        { "ord": "tröja", "artikel": "en", "bild": "👕" },
+        { "ord": "byxor", "artikel": "", "bild": "👖" },
+        { "ord": "klänning", "artikel": "en", "bild": "👗" },
+        { "ord": "sko", "artikel": "en", "bild": "👟" },
+        { "ord": "mössa", "artikel": "en", "bild": "🧢" },
+        { "ord": "halsduk", "artikel": "en", "bild": "🧣" },
+        { "ord": "vantar", "artikel": "", "bild": "🧤" },
+        { "ord": "strumpor", "artikel": "", "bild": "🧦" },
+        { "ord": "väska", "artikel": "en", "bild": "👜" },
+        { "ord": "glasögon", "artikel": "", "bild": "👓" },
+        { "ord": "stövel", "artikel": "en", "bild": "👢" }
+      ]
+    },
+    {
+      "namn": "Kroppen",
+      "ord": [
+        { "ord": "öga", "artikel": "ett", "bild": "👁️" },
+        { "ord": "öra", "artikel": "ett", "bild": "👂" },
+        { "ord": "näsa", "artikel": "en", "bild": "👃" },
+        { "ord": "mun", "artikel": "en", "bild": "👄" },
+        { "ord": "tand", "artikel": "en", "bild": "🦷" },
+        { "ord": "hand", "artikel": "en", "bild": "✋" },
+        { "ord": "arm", "artikel": "en", "bild": "💪" },
+        { "ord": "ben", "artikel": "ett", "bild": "🦵" },
+        { "ord": "fot", "artikel": "en", "bild": "🦶" },
+        { "ord": "hjärta", "artikel": "ett", "bild": "❤️" },
+        { "ord": "huvud", "artikel": "ett", "bild": "🙂" },
+        { "ord": "tunga", "artikel": "en", "bild": "👅" }
+      ]
+    },
+    {
+      "namn": "Hemmet",
+      "ord": [
+        { "ord": "hus", "artikel": "ett", "bild": "🏠" },
+        { "ord": "dörr", "artikel": "en", "bild": "🚪" },
+        { "ord": "fönster", "artikel": "ett", "bild": "🪟" },
+        { "ord": "säng", "artikel": "en", "bild": "🛏️" },
+        { "ord": "stol", "artikel": "en", "bild": "🪑" },
+        { "ord": "soffa", "artikel": "en", "bild": "🛋️" },
+        { "ord": "lampa", "artikel": "en", "bild": "💡" },
+        { "ord": "nyckel", "artikel": "en", "bild": "🔑" },
+        { "ord": "toalett", "artikel": "en", "bild": "🚽" },
+        { "ord": "dusch", "artikel": "en", "bild": "🚿" },
+        { "ord": "klocka", "artikel": "en", "bild": "⏰" },
+        { "ord": "tv", "artikel": "en", "bild": "📺" }
+      ]
+    },
+    {
+      "namn": "I staden",
+      "ord": [
+        { "ord": "bil", "artikel": "en", "bild": "🚗" },
+        { "ord": "buss", "artikel": "en", "bild": "🚌" },
+        { "ord": "tåg", "artikel": "ett", "bild": "🚆" },
+        { "ord": "cykel", "artikel": "en", "bild": "🚲" },
+        { "ord": "båt", "artikel": "en", "bild": "⛴️" },
+        { "ord": "flygplan", "artikel": "ett", "bild": "✈️" },
+        { "ord": "sjukhus", "artikel": "ett", "bild": "🏥" },
+        { "ord": "skola", "artikel": "en", "bild": "🏫" },
+        { "ord": "affär", "artikel": "en", "bild": "🏪" },
+        { "ord": "bank", "artikel": "en", "bild": "🏦" },
+        { "ord": "kyrka", "artikel": "en", "bild": "⛪" },
+        { "ord": "bro", "artikel": "en", "bild": "🌉" }
+      ]
+    },
+    {
+      "namn": "Djur",
+      "ord": [
+        { "ord": "katt", "artikel": "en", "bild": "🐈" },
+        { "ord": "hund", "artikel": "en", "bild": "🐕" },
+        { "ord": "häst", "artikel": "en", "bild": "🐎" },
+        { "ord": "ko", "artikel": "en", "bild": "🐄" },
+        { "ord": "gris", "artikel": "en", "bild": "🐖" },
+        { "ord": "får", "artikel": "ett", "bild": "🐑" },
+        { "ord": "fågel", "artikel": "en", "bild": "🐦" },
+        { "ord": "mus", "artikel": "en", "bild": "🐁" },
+        { "ord": "björn", "artikel": "en", "bild": "🐻" },
+        { "ord": "kanin", "artikel": "en", "bild": "🐇" },
+        { "ord": "höna", "artikel": "en", "bild": "🐔" },
+        { "ord": "orm", "artikel": "en", "bild": "🐍" }
+      ]
+    },
+    {
+      "namn": "Väder och natur",
+      "ord": [
+        { "ord": "sol", "artikel": "en", "bild": "☀️" },
+        { "ord": "regn", "artikel": "ett", "bild": "🌧️" },
+        { "ord": "snö", "artikel": "en", "bild": "❄️" },
+        { "ord": "moln", "artikel": "ett", "bild": "☁️" },
+        { "ord": "blixt", "artikel": "en", "bild": "⚡" },
+        { "ord": "regnbåge", "artikel": "en", "bild": "🌈" },
+        { "ord": "träd", "artikel": "ett", "bild": "🌳" },
+        { "ord": "blomma", "artikel": "en", "bild": "🌸" },
+        { "ord": "berg", "artikel": "ett", "bild": "⛰️" },
+        { "ord": "måne", "artikel": "en", "bild": "🌙" },
+        { "ord": "stjärna", "artikel": "en", "bild": "⭐" },
+        { "ord": "eld", "artikel": "en", "bild": "🔥" }
+      ]
+    },
+    {
+      "namn": "Färger",
+      "ord": [
+        { "ord": "röd", "artikel": "", "bild": "🟥" },
+        { "ord": "blå", "artikel": "", "bild": "🟦" },
+        { "ord": "gul", "artikel": "", "bild": "🟨" },
+        { "ord": "grön", "artikel": "", "bild": "🟩" },
+        { "ord": "svart", "artikel": "", "bild": "⬛" },
+        { "ord": "vit", "artikel": "", "bild": "⬜" },
+        { "ord": "brun", "artikel": "", "bild": "🟫" },
+        { "ord": "lila", "artikel": "", "bild": "🟪" },
+        { "ord": "orange", "artikel": "", "bild": "🟧" }
+      ]
+    }
+  ]
+}

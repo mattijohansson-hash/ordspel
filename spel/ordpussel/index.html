@@ -1,0 +1,138 @@
+<!DOCTYPE html>
+<html lang="sv">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Ordpussel – Ordspel</title>
+<meta name="claude:search" content="Ordpussel där bokstäverna i ett svenskt ord är blandade. Deltagaren ser en bild och artikeln, trycker på bokstavsbrickor i rätt ordning och kan få tips eller lyssna på ordet.">
+<link rel="stylesheet" href="../../gemensam/stil.css">
+<style>
+.uppgift{text-align:center}
+.uppgift .bild{font-size:72px;line-height:1.1;margin:6px 0}
+.rad{display:flex;flex-wrap:wrap;justify-content:center;gap:8px;min-height:62px;margin:10px 0}
+.svar{background:#00000008;border-radius:14px;padding:8px}
+.bokstav{width:52px;height:56px;border:0;border-radius:12px;background:var(--gul);font-size:28px;font-weight:800;box-shadow:0 3px 0 #c99a2a;text-transform:uppercase}
+.bokstav:active{translate:0 2px}
+.bokstav.borta{visibility:hidden}
+.svar .bokstav{background:var(--kort);border:2px solid var(--linje);box-shadow:none}
+.svar.ok .bokstav{border-color:var(--ok);background:#eaf6ee}
+.svar.fel{animation:skak .4s}
+@keyframes skak{25%{translate:-5px}75%{translate:5px}}
+.knappar{display:flex;gap:8px;justify-content:center;flex-wrap:wrap}
+.tom{color:var(--dim);align-self:center}
+</style>
+</head>
+<body>
+<main class="sida">
+  <div class="topp">
+    <a class="tillbaka" href="../../index.html">← Alla spel</a>
+    <h1>Ordpussel</h1>
+    <button class="ljud" id="ljud"></button>
+  </div>
+  <div id="yta"></div>
+</main>
+<script src="../../gemensam/gemensam.js"></script>
+<script>
+const yta = document.getElementById('yta');
+Ordspel.ljudknapp(document.getElementById('ljud'));
+const RUNDA = 8;
+
+function meny() {
+  Ordspel.valjare(yta, { minOrd: 4 }, (ord, tema) => spela(ord, tema));
+}
+
+function blandaOrd(w) {
+  // Blanda tills ordningen skiljer sig från ordet (om det går)
+  let b = w.split('');
+  for (let i = 0; i < 20; i++) { b = Ordspel.blanda(w.split('')); if (b.join('') !== w) break; }
+  return b;
+}
+
+function spela(alla, tema) {
+  const lista = Ordspel.blanda(alla).slice(0, RUNDA);
+  let nr = 0, poäng = 0, tips = 0;
+
+  const visa = () => {
+    const o = lista[nr], w = o.ord.toLowerCase();
+    const bitar = blandaOrd(w).map((l, i) => ({ l, i }));
+    let valt = [];
+    let försökt = false;
+    yta.innerHTML = `
+      <div class="statusrad"><span>${tema} · ord ${nr + 1} av ${lista.length}</span><span>Poäng: <b>${poäng}</b></span></div>
+      <div class="ruta uppgift">
+        ${o.bild ? `<div class="bild" aria-hidden="true">${o.bild}</div>` : ''}
+        <p class="dim">${o.artikel ? o.artikel + ' …' : '&nbsp;'}</p>
+        <div class="rad svar" id="svar"></div>
+        <div class="rad" id="bitar"></div>
+        <p class="meddelande" id="medd"></p>
+        <div class="knappar">
+          <button class="knapp ljus" id="lyssna">🔊 Lyssna</button>
+          <button class="knapp ljus" id="tips">Tips</button>
+          <button class="knapp ljus" id="rensa">Ta bort</button>
+        </div>
+      </div>`;
+    const svarEl = document.getElementById('svar'), bitEl = document.getElementById('bitar'), medd = document.getElementById('medd');
+    if (!Ordspel.harLjud()) document.getElementById('lyssna').hidden = true;
+
+    const rita = () => {
+      svarEl.innerHTML = valt.length ? valt.map((b, k) => `<button class="bokstav" data-k="${k}">${b.l}</button>`).join('')
+        : '<span class="tom">Tryck på bokstäverna</span>';
+      bitEl.innerHTML = bitar.map(b => `<button class="bokstav${valt.includes(b) ? ' borta' : ''}" data-i="${b.i}">${b.l}</button>`).join('');
+    };
+    const kolla = () => {
+      if (valt.length < w.length) return;
+      if (valt.map(b => b.l).join('') === w) {
+        svarEl.classList.add('ok');
+        const p = försökt ? 1 : 2; poäng += p;
+        medd.textContent = `Rätt! ${Ordspel.medArtikel(o)} (+${p})`; medd.className = 'meddelande ok';
+        Ordspel.tala(Ordspel.medArtikel(o));
+        setTimeout(() => { nr++; nr < lista.length ? visa() : klar(); }, 1400);
+      } else {
+        försökt = true;
+        svarEl.classList.remove('fel'); void svarEl.offsetWidth; svarEl.classList.add('fel');
+        medd.textContent = 'Inte rätt. Försök igen.'; medd.className = 'meddelande fel';
+      }
+    };
+    bitEl.onclick = e => {
+      const k = e.target.closest('[data-i]'); if (!k) return;
+      const b = bitar.find(x => x.i === +k.dataset.i);
+      if (valt.includes(b)) return;
+      valt.push(b); medd.textContent = ''; rita(); kolla();
+    };
+    svarEl.onclick = e => {
+      const k = e.target.closest('[data-k]'); if (!k || svarEl.classList.contains('ok')) return;
+      valt.splice(+k.dataset.k, 1); rita();
+    };
+    document.getElementById('rensa').onclick = () => { valt = []; medd.textContent = ''; rita(); };
+    document.getElementById('lyssna').onclick = () => Ordspel.tala(o.ord);
+    document.getElementById('tips').onclick = () => {
+      // Visar nästa rätta bokstav. Fel bokstäver i början tas bort först.
+      let rätt = 0;
+      while (rätt < valt.length && valt[rätt].l === w[rätt]) rätt++;
+      valt = valt.slice(0, rätt);
+      if (rätt >= w.length) return;
+      const b = bitar.find(x => x.l === w[rätt] && !valt.includes(x));
+      valt.push(b); försökt = true; tips++; rita(); kolla();
+    };
+    rita();
+  };
+
+  const klar = () => {
+    const max = lista.length * 2;
+    yta.innerHTML = `
+      <div class="ruta klar">
+        <div class="stor">${poäng >= max * 0.75 ? '🌟' : '👍'}</div>
+        <h2>Klart!</h2>
+        <p>Du fick <b>${poäng}</b> av ${max} poäng.</p>
+        <p class="dim">${lista.map(o => (o.bild || '') + ' ' + Ordspel.medArtikel(o)).join(' · ')}</p>
+        <p><button class="knapp" id="igen">Spela igen</button> <button class="knapp ljus" id="meny">Byt tema</button></p>
+      </div>`;
+    document.getElementById('igen').onclick = () => spela(alla, tema);
+    document.getElementById('meny').onclick = meny;
+  };
+  visa();
+}
+meny();
+</script>
+</body>
+</html>

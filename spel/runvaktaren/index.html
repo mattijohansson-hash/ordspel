@@ -1,0 +1,410 @@
+<!DOCTYPE html>
+<html lang="sv">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1">
+<title>Runväktaren</title>
+<meta name="claude:search" content="Runväktaren är ett turbaserat ordspel med strategi för mobilen. Spelaren bildar svenska ord av bokstavsbrickor för att kasta runmagi mot vättar, svartalfer, troll och lindormar som marscherar mot muren. Mellan vågorna väljer man förbättringar, ungefär som i ett roguelite-spel eller en blandning av Wordfeud och tower defense.">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Cinzel:wght@600;800&family=Alegreya+Sans:wght@400;700;800&display=swap" rel="stylesheet">
+<style>
+:root{color-scheme:dark;--bg:#24122b;--deep:#170b1c;--field:#2f1a38;--stone:#e8dcc0;--stone2:#cbb995;--ink:#f3ead8;--dim:#b8a6bd;--acc:#5fe3cf;--fire:#ff7a3d;--ice:#8fd3ff;--heal:#9be38a;--red:#ff5d6c}
+:root[data-theme=light]{color-scheme:dark}
+*{box-sizing:border-box;min-width:0;-webkit-tap-highlight-color:transparent}
+html,body{height:100%}
+body{margin:0;background:var(--deep);color:var(--ink);font:16px/1.45 "Alegreya Sans",system-ui,sans-serif;overflow-x:clip;user-select:none;-webkit-user-select:none}
+button{font:inherit;color:inherit;cursor:pointer;border:0}
+button:focus-visible,.tile:focus-visible{outline:3px solid var(--acc);outline-offset:2px}
+@media (prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important}}
+</style>
+</head>
+<body>
+<style>
+#app{max-width:520px;margin:0 auto;min-height:100%;display:flex;flex-direction:column;background:var(--bg);padding:10px 12px 14px}
+header{display:flex;align-items:center;gap:10px;flex-wrap:wrap}
+h1{font:800 26px/1.05 Cinzel,serif;margin:0;letter-spacing:.02em;color:var(--stone);flex:1}
+#back{color:var(--stone);text-decoration:none;font-size:24px;line-height:1;padding:4px 6px;border-radius:8px}
+#lvtag{font:700 13px 'Alegreya Sans',sans-serif;color:var(--acc);vertical-align:middle;letter-spacing:0}
+.lv{display:block;width:100%;text-align:left;background:#ffffff10;border-radius:12px;padding:10px 14px;margin-top:8px;border:2px solid #ffffff18}
+.lv b{font:800 18px Cinzel,serif;color:var(--stone)}.lv em{font-style:normal;color:var(--acc);font-size:14px;margin-left:6px}
+.lv span{display:block;font-size:14px;color:var(--dim)}
+.lv.on{border-color:var(--acc);background:#5fe3cf1c}
+details{margin:0 0 10px}summary{cursor:pointer;color:var(--acc)}
+.stat{font-size:14px;color:var(--dim)}.stat b{color:var(--ink);font-size:17px}
+#wallbar{height:12px;border-radius:6px;background:#00000055;overflow:hidden;margin-top:8px;position:relative}
+#wallfill{height:100%;background:linear-gradient(90deg,#c9b48a,#efe2c2);transition:width .35s}
+#walltxt{position:absolute;inset:0;font-size:11px;line-height:12px;text-align:center;color:#2a1730;font-weight:800}
+#ups{display:flex;gap:4px;flex-wrap:wrap;margin-top:6px;min-height:0}
+#ups span{font-size:13px;background:#ffffff14;border-radius:10px;padding:1px 8px;color:var(--dim)}
+</style>
+<div id="app">
+<header>
+  <a id="back" href="../../index.html" aria-label="Tillbaka till alla spel">←</a>
+  <h1>Runväktaren <span id="lvtag"></span></h1>
+  <div class="stat">Våg <b id="wave">1</b></div>
+  <div class="stat">Poäng <b id="score">0</b></div>
+</header>
+<div id="wallbar"><div id="wallfill" style="width:100%"></div><div id="walltxt">Mur 20/20</div></div>
+<div id="ups"></div>
+
+<style>
+#field{position:relative;flex:1;min-height:300px;margin-top:8px;border-radius:14px;overflow:hidden;
+background:radial-gradient(120% 60% at 50% 0%,#4b2a59 0%,transparent 70%),linear-gradient(#2a1633,#3a2142 70%,#45284a)}
+#field svg.bgsv{position:absolute;inset:0;width:100%;height:100%}
+.lane{position:absolute;top:0;bottom:44px;width:33.333%;cursor:pointer}
+.lane.t{background:linear-gradient(transparent,#5fe3cf22)}
+.en{position:absolute;height:calc((100% - 60px)/6 - 4px);aspect-ratio:1;left:calc(var(--l)*33.333% + 16.666%);top:calc(var(--s)*(100% - 60px)/6 + 2px);transform:translateX(-50%);transition:top .45s cubic-bezier(.3,1.4,.5,1),opacity .3s;max-width:30%;pointer-events:none}
+.en svg{width:100%;height:100%;filter:drop-shadow(0 4px 4px #0008)}
+.en .hp{position:absolute;left:8%;right:8%;bottom:-4px;height:6px;border-radius:3px;background:#0009;overflow:hidden}
+.en .hp i{display:block;height:100%;background:var(--red)}
+.en .n{position:absolute;left:0;right:0;top:-14px;text-align:center;font-size:11px;font-weight:800;color:var(--ink);text-shadow:0 1px 2px #000}
+.en.tg::before{content:"";position:absolute;inset:-6%;border:2px dashed var(--acc);border-radius:50%;animation:spin 6s linear infinite}
+.en.fz svg{filter:drop-shadow(0 0 6px var(--ice)) saturate(.4) brightness(1.2)}
+.en.hit{animation:hit .35s}
+.en.dead{opacity:0}
+@keyframes spin{to{rotate:360deg}}
+@keyframes hit{30%{translate:0 -6px;filter:brightness(2.2)}}
+#wall{position:absolute;left:0;bottom:0;width:100%;height:44px}
+.pop{position:absolute;font:800 20px Cinzel,serif;pointer-events:none;animation:pop 1s forwards;text-shadow:0 2px 3px #000;transform:translateX(-50%)}
+@keyframes pop{to{translate:0 -40px;opacity:0}}
+#field.shake{animation:sh .35s}
+@keyframes sh{25%{translate:-5px}75%{translate:5px}}
+#msg{min-height:24px;margin:6px 2px 0;font-size:15px;color:var(--dim);text-align:center}
+#msg.bad{color:var(--red)}#msg.good{color:var(--acc)}
+</style>
+<div id="field">
+  <svg class="bgsv" viewBox="0 0 300 300" preserveAspectRatio="none" aria-hidden="true">
+    <path d="M100 0V256M200 0V256" stroke="#ffffff10" stroke-width="2" stroke-dasharray="6 8"/>
+    <g fill="#1d0f24" opacity=".8"><path d="M0 40 L20 10 L40 40Z M260 50 L280 15 L300 50Z M10 120 L25 90 L40 120Z M265 140 L282 108 L300 140Z"/></g>
+    <g fill="#ffffff" opacity=".5"><circle cx="60" cy="14" r=".9"/><circle cx="150" cy="8" r="1.1"/><circle cx="230" cy="22" r=".8"/><circle cx="190" cy="40" r=".7"/><circle cx="95" cy="30" r=".7"/></g>
+  </svg>
+  <div class="lane" data-lane="0" style="left:0"></div>
+  <div class="lane" data-lane="1" style="left:33.333%"></div>
+  <div class="lane" data-lane="2" style="left:66.666%"></div>
+  <svg id="wall" viewBox="0 0 300 44" preserveAspectRatio="none" aria-hidden="true">
+    <rect y="10" width="300" height="34" fill="#8d7a5c"/>
+    <g fill="#a8946f">
+      <rect x="0" y="0" width="22" height="16"/><rect x="40" y="0" width="22" height="16"/><rect x="80" y="0" width="22" height="16"/><rect x="120" y="0" width="22" height="16"/><rect x="160" y="0" width="22" height="16"/><rect x="200" y="0" width="22" height="16"/><rect x="240" y="0" width="22" height="16"/><rect x="280" y="0" width="22" height="16"/>
+    </g>
+    <path d="M0 26H300M0 36H300M30 16V26M90 16V26M150 16V26M210 16V26M270 16V26M60 26V36M120 26V36M180 26V36M240 26V36" stroke="#6b5b43" stroke-width="1.5"/>
+    <g fill="#5fe3cf" opacity=".9"><path d="M146 30l4-8 4 8-4 4z"/></g>
+  </svg>
+</div>
+<div id="msg">Tryck på en fiende för att sikta. Bilda ett ord och kasta.</div>
+
+<style>
+#word{display:flex;gap:5px;justify-content:center;min-height:52px;align-items:center;padding:6px;border-radius:12px;background:#00000040;margin-top:4px;flex-wrap:wrap}
+#word .ph{color:var(--dim);font-size:15px}
+#prev{text-align:center;font-size:14px;color:var(--dim);min-height:20px;margin-top:4px}
+#prev b{color:var(--acc);font-size:17px}
+#hand{display:grid;grid-template-columns:repeat(5,minmax(0,1fr));gap:7px;margin-top:8px}
+.tile{position:relative;aspect-ratio:1;max-height:64px;border-radius:10px;background:linear-gradient(160deg,var(--stone),var(--stone2));color:#2b1630;font:800 clamp(22px,7vw,30px)/1 Cinzel,serif;display:grid;place-items:center;box-shadow:0 3px 0 #8d7a5c,0 5px 8px #0006;transition:transform .12s,opacity .15s}
+.tile small{position:absolute;right:5px;bottom:3px;font:800 11px "Alegreya Sans",sans-serif}
+.tile.used{opacity:.25;transform:scale(.9)}
+.tile:active{transform:translateY(2px)}
+.tile.fire{background:linear-gradient(160deg,#ffd2a8,#ff9a5c);box-shadow:0 3px 0 #b24f1d,0 0 12px #ff7a3d88}
+.tile.ice{background:linear-gradient(160deg,#e3f5ff,#9fd6f5);box-shadow:0 3px 0 #4f8fb5,0 0 12px #8fd3ff88}
+.tile.heal{background:linear-gradient(160deg,#e4f8d6,#a9df8e);box-shadow:0 3px 0 #5c9a45,0 0 12px #9be38a88}
+.tile i{position:absolute;left:5px;top:3px;font-style:normal;font-size:11px;font:800 10px "Alegreya Sans",sans-serif;opacity:.8}
+#word .tile{width:44px;max-height:none;font-size:24px}
+#btns{display:grid;grid-template-columns:1fr 1fr 1fr 1.5fr;gap:7px;margin-top:10px}
+.b{min-height:48px;border-radius:12px;background:#ffffff16;font-weight:800;font-size:15px;padding:4px}
+.b small{display:block;font-weight:400;font-size:12px;color:var(--dim)}
+.b.go{background:var(--acc);color:#14302c;font:800 18px Cinzel,serif}
+.b:disabled{opacity:.4}
+#word.bad{animation:sh .35s}
+</style>
+<div id="word"><span class="ph">Tryck på brickorna</span></div>
+<div id="prev"></div>
+<div id="hand"></div>
+<div id="btns">
+  <button class="b" id="bClr">Rensa</button>
+  <button class="b" id="bShuf">Blanda</button>
+  <button class="b" id="bSwap">Byt alla<small id="swapc">kostar drag</small></button>
+  <button class="b go" id="bCast">Kasta</button>
+</div>
+</div>
+
+<style>
+#ov{position:fixed;inset:0;background:#120814e8;display:grid;place-items:center;padding:16px;z-index:9;overflow:auto}
+#ov[hidden]{display:none}
+.card{max-width:440px;width:100%;background:var(--bg);border:1px solid #ffffff22;border-radius:18px;padding:22px 20px}
+.card h2{font:800 32px/1.05 Cinzel,serif;margin:0 0 10px;color:var(--stone)}
+.card p{margin:0 0 10px;color:var(--ink)}
+.card ul{margin:0 0 14px;padding-left:20px;color:var(--ink)}.card li{margin-bottom:4px}
+.card .b{width:100%;margin-top:8px}
+.up{display:block;width:100%;text-align:left;background:#ffffff10;border-radius:12px;padding:12px 14px;margin-top:8px;border:1px solid #ffffff18}
+.up b{display:block;font:800 18px Cinzel,serif;color:var(--acc)}
+.up:hover{background:#ffffff1c}
+.big{font:800 44px Cinzel,serif;color:var(--acc)}
+.leg{display:flex;gap:8px;flex-wrap:wrap;margin:4px 0 12px;font-size:14px}
+.leg span{padding:2px 8px;border-radius:8px;color:#2b1630;font-weight:800}
+</style>
+<div id="ov"><div class="card" id="ovc"><h2>Runväktaren</h2><p>Laddar ordboken…</p></div></div>
+
+<script>
+{
+const $=i=>document.getElementById(i);
+const VAL={a:1,b:4,c:8,d:1,e:1,f:3,g:2,h:2,i:1,j:7,k:2,l:1,m:2,n:1,o:2,p:4,r:1,s:1,t:1,u:4,v:3,x:8,y:7,z:10,'å':4,'ä':3,'ö':4};
+const BAG={a:8,b:2,c:1,d:5,e:7,f:2,g:3,h:2,i:5,j:1,k:3,l:5,m:3,n:6,o:5,p:2,r:8,s:8,t:8,u:3,v:2,x:1,y:1,z:1,'å':2,'ä':2,'ö':2};
+const VOW='aeiouyåäö',RARE='åäöxz';
+const BAGL=Object.entries(BAG).flatMap(([l,n])=>Array(n).fill(l));
+const ROWS=6;
+const LV={
+ latt:{n:'Lätt',sub:'SFI B–C',info:'Långsamma monster. Fler vokaler. Knapp för tips.',hp:.55,cnt:w=>Math.min(2+w,8),wall:30,hand:10,vow:3,rare:false,troll:5,hint:true},
+ normal:{n:'Normal',sub:'SFI D, SVA grund',info:'Spelet som det är gjort.',hp:1,cnt:w=>Math.min(3+w,14),wall:20,hand:8,vow:2,rare:true,troll:3,hint:false},
+ svar:{n:'Svår',sub:'SVA gymnasial',info:'Fler och starkare monster. Svagare mur.',hp:1.3,cnt:w=>Math.min(4+w,16),wall:16,hand:8,vow:2,rare:true,troll:2,hint:false}
+};
+const BAGE=BAGL.filter(l=>!'cxz'.includes(l));
+const VANLIGA='affär apotek arbeta arm att bad banan bank barn ben berg betala bibliotek bil björn blomma blå bo bok bor bord bra bror brun bröd buss butik by byxor båt cykel dag dansa dansar dator de den det dotter dricka dricker du dålig dörr elev en ett familj farmor fem fest film fin fisk flyga fot frisk frukt fråga ful fyra fågel får fönster gaffel gammal gata ge ger glad glas glass golv gris gräs grå grön gul gå går hade hals han hand handla handlar har hav hej hejdå hem heta heter himmel hjälp hjälpa hon hund hus huvud häst hår idag is ja jacka jag jobb jobba kaffe kaka kalas kall kan katt kjol klass klocka klänning kniv ko kom komma kopp kort kväll kyrka kök köpa köper kött laga lagar lampa land ledsen leka lektion ligga ligger liten lov lyssna lyssnar läkare lär lära lärare läsa läser mage mamma man mat mjölk mobil moln morfar morgon mun mus mössa namn natt nej ni nio nu ny näsa och ord orm ost pappa papper park pengar penna post pris päron radio regn resa ring ris rosa rum rygg röd rör salt se sen ser sex simma simmar sitta sitter sju sjuk sjukhus sjunga sjunger sjö ska sked sko skog skola skor skriva skriver skål smör snäll snö socker sol som son soppa sova sover spela spelar springa springer språk stad station sten stol stor städa stänga stå står svar svart svenska syster sälja säng sång ta tack tak tala talar tallrik tand tar te telefon tid tio titta tittar torg tre träd trädgård tröja trött tv tvätta två tåg tårta ugn ung var varg varm vatten vecka vi vill vind vit väg vägg vän väska ägg älg äpple är äta äter åka åker ålder år åtta ö öga öppna öra'.split(' ');
+const L=()=>LV[S&&S.lvl]||LV.normal;
+const ET={
+ vatte:{n:'Vätte',hp:w=>6+w*1.5,dmg:2,spd:2,slow:0},
+ alf:{n:'Svartalf',hp:w=>10+w*3,dmg:3,spd:1,slow:0},
+ troll:{n:'Troll',hp:w=>24+w*5,dmg:6,spd:1,slow:1},
+ orm:{n:'Lindorm',hp:w=>70+w*10,dmg:12,spd:1,slow:1}
+};
+const SPR={
+ vatte:`<svg viewBox="0 0 60 60"><path d="M12 22 2 12l16 4zM48 22l10-10-16 4z" fill="#8a5fc4"/><ellipse cx="30" cy="34" rx="18" ry="20" fill="#9b6fd6"/><ellipse cx="30" cy="40" rx="10" ry="9" fill="#b894e8"/><circle cx="23" cy="29" r="4.5" fill="#fff"/><circle cx="37" cy="29" r="4.5" fill="#fff"/><circle cx="24" cy="30" r="2.2" fill="#1b0d22"/><circle cx="38" cy="30" r="2.2" fill="#1b0d22"/><path d="M24 41q6 4 12 0" stroke="#1b0d22" stroke-width="2" fill="none"/><path d="M27 41l1.5 3 1.5-3M31 41l1.5 3 1.5-3" fill="#fff"/></svg>`,
+ alf:`<svg viewBox="0 0 60 60"><path d="M30 2 16 20h28z" fill="#2b2f3a"/><path d="M10 26 0 18l14 2zM50 26l10-8-14 2z" fill="#4a7d5a"/><rect x="14" y="18" width="32" height="34" rx="14" fill="#5a9a6c"/><path d="M14 30h32" stroke="#2b2f3a" stroke-width="3"/><circle cx="24" cy="36" r="3.5" fill="#ffde59"/><circle cx="36" cy="36" r="3.5" fill="#ffde59"/><path d="M24 46h12" stroke="#1b0d22" stroke-width="2.5"/><path d="M50 30v26" stroke="#c9c2b0" stroke-width="3"/><path d="M47 30l3-8 3 8z" fill="#e6e0d2"/></svg>`,
+ troll:`<svg viewBox="0 0 60 60"><ellipse cx="30" cy="36" rx="25" ry="22" fill="#7d8a8e"/><ellipse cx="30" cy="44" rx="15" ry="10" fill="#97a3a6"/><circle cx="12" cy="20" r="6" fill="#6d797c"/><circle cx="48" cy="20" r="6" fill="#6d797c"/><path d="M8 14q22-14 44 0" stroke="#5a4636" stroke-width="5" fill="none"/><circle cx="22" cy="30" r="4" fill="#ffb347"/><circle cx="38" cy="30" r="4" fill="#ffb347"/><circle cx="22" cy="30" r="1.6" fill="#1b0d22"/><circle cx="38" cy="30" r="1.6" fill="#1b0d22"/><ellipse cx="30" cy="38" rx="5" ry="4" fill="#6d797c"/><path d="M20 48q10-5 20 0" stroke="#1b0d22" stroke-width="2.5" fill="none"/><path d="M22 47l2-5 2 5M34 47l2-5 2 5" fill="#f1ead8"/></svg>`,
+ orm:`<svg viewBox="0 0 60 60"><path d="M4 24 16 14l6 12zM56 24 44 14l-6 12z" fill="#7a1d2c"/><path d="M8 58q-4-20 10-30q12-8 24 0q14 10 10 30z" fill="#c23545"/><path d="M18 58q2-14 12-16q10 2 12 16z" fill="#f0b25a"/><path d="M18 24 14 6l10 12zM42 24l4-18-10 12z" fill="#e8dcc0"/><ellipse cx="22" cy="30" rx="4" ry="3" fill="#ffe14d"/><ellipse cx="38" cy="30" rx="4" ry="3" fill="#ffe14d"/><path d="M22 28v4M38 28v4" stroke="#1b0d22" stroke-width="1.6"/><path d="M24 40q6 3 12 0" stroke="#5a0f1b" stroke-width="2.5" fill="none"/></svg>`
+};
+const UPS={
+ hand:{n:'Större hand',d:'+1 bricka i handen.',max:2},
+ wall:{n:'Stenmur',d:'Muren får +6 i max och lagas 6.',max:9},
+ vowel:{n:'Vokalvän',d:'Du har alltid minst 3 vokaler.',max:1},
+ long:{n:'Långordsmagi',d:'Varje bokstav över 3 ger +10 % extra skada.',max:3},
+ rune:{n:'Runsten',d:'Å, Ä, Ö, X och Z ger dubbla poäng.',max:1},
+ fire:{n:'Eldhjärta',d:'Fler eldbrickor. Eld stänker 60 % i stället för 40 %.',max:1},
+ ice:{n:'Frostkrona',d:'Fler isbrickor. Is fryser i 3 drag.',max:1},
+ swap:{n:'Vindbyte',d:'2 gratis byten av alla brickor per våg.',max:2},
+ sharp:{n:'Vass runa',d:'+3 skada på varje ord.',max:5},
+ spring:{n:'Helig källa',d:'Laga muren 10 nu.',max:9}
+};
+let DICT=new Set(),S=null,uid=1,busy=false;
+let lvl='normal';
+try{const q=new URLSearchParams(location.search).get('niva');lvl=LV[q]?q:(LV[localStorage.getItem('runv-niva')]?localStorage.getItem('runv-niva'):'normal')}catch(e){}
+function getBest(k){try{return +localStorage.getItem('runv-best-'+k)||(k==='normal'?+localStorage.getItem('runv-best')||0:0)}catch(e){return 0}}
+let best=getBest(lvl);
+
+function fresh(){const w=LV[lvl].wall;return{lvl,wave:1,score:0,wall:w,wallMax:w,hand:[],sel:[],en:[],tgt:null,queue:[],ups:{},used:[],longest:'',freeSw:0,turn:0,phase:'play',kills:0}}
+const rnd=a=>a[Math.random()*a.length|0];
+function newTile(){
+ const v=S.hand.filter(t=>VOW.includes(t.l)).length,min=Math.max(L().vow,S.ups.vowel?3:0);
+ let l=rnd(L().rare?BAGL:BAGE);if(v<min&&!VOW.includes(l)&&Math.random()<.75)l=rnd('aaeeiioouäöå');
+ const r=Math.random(),fp=S.ups.fire?.13:.07,ip=S.ups.ice?.13:.07;
+ const el=r<fp?'fire':r<fp+ip?'ice':r<fp+ip+.05?'heal':'';
+ return{id:uid++,l,el};
+}
+function handSize(){return L().hand+(S.ups.hand||0)}
+function refill(){while(S.hand.length<handSize())S.hand.push(newTile())}
+function lv(l){return (VAL[l]||1)*(S.ups.rune&&RARE.includes(l)?2:1)}
+function word(){return S.sel.map(id=>S.hand.find(t=>t.id===id)).filter(Boolean)}
+function calc(ts){
+ if(!ts.length)return 0;
+ const base=ts.reduce((a,t)=>a+lv(t.l),0),n=ts.length;
+ const mult=1+Math.max(0,n-3)*(.25+.1*(S.ups.long||0));
+ let d=Math.round(base*mult)+3*(S.ups.sharp||0);
+ if(S.used.includes(ts.map(t=>t.l).join('')))d=Math.ceil(d/2);
+ return d;
+}
+
+function startWave(){
+ const w=S.wave,n=L().cnt(w),q=[];
+ for(let i=0;i<n;i++){const r=Math.random();q.push(w>=L().troll&&r<.12+w*.02?'troll':r<.45?'vatte':'alf')}
+ if(w%5===0)q.push('orm');
+ S.queue=q;S.freeSw=2*(S.ups.swap||0);
+ spawn();spawn();
+}
+function spawn(){
+ if(!S.queue.length)return;
+ const free=[0,1,2].filter(l=>!S.en.some(e=>e.lane===l&&e.step<1));
+ if(!free.length)return;
+ const t=S.queue.shift(),hp=Math.max(3,Math.round(ET[t].hp(S.wave)*L().hp));
+ S.en.push({id:uid++,t,lane:rnd(free),step:0,hp,max:hp,fz:0,tick:0});
+}
+function autoTarget(){
+ if(S.en.some(e=>e.id===S.tgt))return;
+ const s=[...S.en].sort((a,b)=>b.step-a.step);S.tgt=s[0]?.id??null;
+}
+
+function render(){
+ $('wave').textContent=S.wave;$('score').textContent=S.score;
+ $('wallfill').style.width=Math.max(0,S.wall/S.wallMax*100)+'%';
+ $('walltxt').textContent=`Mur ${Math.max(0,S.wall)}/${S.wallMax}`;
+ $('ups').innerHTML=Object.entries(S.ups).map(([k,v])=>`<span>${UPS[k].n}${v>1?' ×'+v:''}</span>`).join('');
+ autoTarget();
+ const f=$('field');
+ f.querySelectorAll('.en').forEach(el=>{if(!S.en.some(e=>e.id==el.dataset.id)&&!el.classList.contains('dead'))el.remove()});
+ for(const e of S.en){
+  let el=f.querySelector(`.en[data-id="${e.id}"]`);
+  if(!el){el=document.createElement('div');el.className='en';el.dataset.id=e.id;el.innerHTML=SPR[e.t]+'<div class="hp"><i></i></div><div class="n"></div>';f.appendChild(el)}
+  el.style.setProperty('--l',e.lane);el.style.setProperty('--s',e.step);
+  el.querySelector('.hp i').style.width=(e.hp/e.max*100)+'%';
+  el.querySelector('.n').textContent=e.hp+(e.fz?' ❄':'');
+  el.classList.toggle('tg',e.id===S.tgt);el.classList.toggle('fz',e.fz>0);
+ }
+ const tl=S.en.find(e=>e.id===S.tgt)?.lane;
+ f.querySelectorAll('.lane').forEach(l=>l.classList.toggle('t',+l.dataset.lane===tl));
+ const tile=(t,cls='')=>`<button class="tile ${t.el} ${cls}" data-id="${t.id}" aria-label="${t.l.toUpperCase()}">${t.el?`<i>${{fire:'eld',ice:'is',heal:'läk'}[t.el]}</i>`:''}${t.l.toUpperCase()}<small>${lv(t.l)}</small></button>`;
+ $('hand').innerHTML=S.hand.map(t=>tile(t,S.sel.includes(t.id)?'used':'')).join('');
+ const ws=word();
+ $('word').innerHTML=ws.length?ws.map(t=>tile(t)).join(''):'<span class="ph">Tryck på brickorna</span>';
+ const w=ws.map(t=>t.l).join(''),d=calc(ws);
+ $('prev').innerHTML=ws.length?(DICT.has(w)?`Skada <b>${d}</b>${S.used.includes(w)?' (ordet är redan använt: halv kraft)':''}`:'Inget ord ännu'):'';
+ $('swapc').textContent=S.freeSw?`gratis ×${S.freeSw}`:'kostar drag';
+ $('bCast').disabled=busy||ws.length<2;
+ $('bShuf').textContent=L().hint?'Tips':'Blanda';
+ $('lvtag').textContent=L().n;
+}
+function msg(t,c=''){const m=$('msg');m.textContent=t;m.className=c}
+function pop(e,txt,col){
+ const f=$('field'),el=f.querySelector(`.en[data-id="${e.id}"]`);if(!el)return;
+ const p=document.createElement('div');p.className='pop';p.textContent=txt;p.style.color=col;
+ p.style.left=el.style.getPropertyValue('--l')*33.333+16.666+'%';p.style.top=el.offsetTop+'px';
+ f.appendChild(p);setTimeout(()=>p.remove(),1000);
+}
+function hurt(e,d,col='#fff'){
+ e.hp-=d;pop(e,'−'+d,col);
+ const el=document.querySelector(`.en[data-id="${e.id}"]`);
+ if(el){el.classList.remove('hit');void el.offsetWidth;el.classList.add('hit')}
+}
+function reap(){
+ for(const e of S.en.filter(e=>e.hp<=0)){
+  S.score+=e.max;S.kills++;
+  const el=document.querySelector(`.en[data-id="${e.id}"]`);if(el){el.classList.add('dead');setTimeout(()=>el.remove(),350)}
+ }
+ S.en=S.en.filter(e=>e.hp>0);
+}
+
+function canMake(w,cnt){const c={...cnt};for(const ch of w){if(!c[ch])return false;c[ch]--}return true}
+function hint(){
+ if(busy||S.phase!=='play')return;
+ const cnt={};for(const t of S.hand)cnt[t.l]=(cnt[t.l]||0)+1;
+ let ok=VANLIGA.filter(w=>w.length>=2&&DICT.has(w)&&canMake(w,cnt));
+ if(!ok.length){for(const w of DICT){if(w.length>=3&&w.length<=5&&canMake(w,cnt)){ok.push(w);if(ok.length>40)break}}}
+ if(!ok.length){msg('Inget ord hittades. Tryck på Byt alla.','bad');return}
+ ok.sort((a,b)=>b.length-a.length);const w=rnd(ok.slice(0,4));
+ msg(`Tips: prova ordet ${w.toUpperCase()}`,'good');
+}
+function cast(){
+ if(busy)return;
+ const ts=word(),w=ts.map(t=>t.l).join('');
+ if(ts.length<2)return;
+ if(!DICT.has(w)){msg(`”${w.toUpperCase()}” finns inte i runornas ordbok.`,'bad');const x=$('word');x.classList.remove('bad');void x.offsetWidth;x.classList.add('bad');return}
+ const d=calc(ts),tg=S.en.find(e=>e.id===S.tgt);
+ const els=ts.map(t=>t.el);
+ let note=`${w.toUpperCase()} – ${d} skada`;
+ if(tg)hurt(tg,d,'#5fe3cf');else note+=' (ingen fiende att träffa)';
+ if(els.includes('fire')){const sp=Math.ceil(d*(S.ups.fire?.6:.4));S.en.filter(e=>e!==tg).forEach(e=>hurt(e,sp,'#ff7a3d'));note+=`, eld stänker ${sp}`}
+ if(els.includes('ice')&&tg){tg.fz=S.ups.ice?3:2;note+=', fienden fryser'}
+ const hl=els.filter(x=>x==='heal').length*3;if(hl){S.wall=Math.min(S.wallMax,S.wall+hl);note+=`, muren lagas ${hl}`}
+ S.score+=d;S.used.push(w);if(w.length>S.longest.length)S.longest=w;
+ S.hand=S.hand.filter(t=>!S.sel.includes(t.id));S.sel=[];refill();
+ reap();msg(note,'good');
+ enemyTurn();
+}
+function enemyTurn(){
+ busy=true;render();
+ setTimeout(()=>{
+  S.turn++;
+  for(const e of [...S.en].sort((a,b)=>b.step-a.step)){
+   if(e.fz>0){e.fz--;continue}
+   const T=ET[e.t];if(T.slow&&(e.tick++%2))continue;
+   for(let k=0;k<T.spd;k++){
+    if(e.step+1>=ROWS){e.hit=true;break}
+    if(S.en.some(o=>o!==e&&o.lane===e.lane&&o.step===e.step+1))break;
+    e.step++;
+   }
+  }
+  const hits=S.en.filter(e=>e.hit);
+  if(hits.length){const dm=hits.reduce((a,e)=>a+ET[e.t].dmg,0);S.wall-=dm;S.en=S.en.filter(e=>!e.hit);msg(`Muren tar ${dm} i skada!`,'bad');const f=$('field');f.classList.remove('shake');void f.offsetWidth;f.classList.add('shake')}
+  spawn();if(S.wave>=4&&Math.random()<.35)spawn();
+  busy=false;
+  if(S.wall<=0)return over();
+  if(!S.en.length&&!S.queue.length)return waveDone();
+  render();
+ },420);
+}
+function waveDone(){
+ S.score+=50*S.wave;S.phase='up';render();
+ const pool=Object.keys(UPS).filter(k=>(S.ups[k]||0)<UPS[k].max).sort(()=>Math.random()-.5).slice(0,3);
+ S.offer=pool;showUp();
+}
+function showUp(){
+ ov(`<h2>Våg ${S.wave} klar</h2><p>Muren lagas 3. Välj en välsignelse inför våg ${S.wave+1}${(S.wave+1)%5===0?' – en lindorm närmar sig!':'.'}</p>`+
+ S.offer.map(k=>`<button class="up" data-up="${k}"><b>${UPS[k].n}</b>${UPS[k].d}</button>`).join(''));
+}
+function pick(k){
+ S.ups[k]=(S.ups[k]||0)+1;
+ if(k==='wall'){S.wallMax+=6;S.wall+=6}
+ if(k==='spring')S.wall+=10;
+ S.wall=Math.min(S.wallMax,S.wall+3);
+ if(k==='hand')refill();
+ S.wave++;S.phase='play';S.offer=null;$('ov').hidden=true;
+ startWave();msg(`Våg ${S.wave} börjar.`);render();
+}
+function over(){
+ S.phase='over';
+ best=getBest(S.lvl||'normal');const nb=S.score>best;if(nb){best=S.score;try{localStorage.setItem('runv-best-'+(S.lvl||'normal'),best)}catch(e){}}
+ render();
+ ov(`<h2>Muren föll</h2><div class="big">${S.score}</div><p>Nivå: ${L().n}. ${nb?'Nytt rekord!':'Rekord: '+best}</p>
+ <ul><li>Du nådde våg ${S.wave}</li><li>${S.kills} fiender besegrade</li><li>Längsta ord: ${S.longest?S.longest.toUpperCase():'–'}</li><li>${S.used.length} ord kastade</li></ul>
+ <button class="b go" data-act="new">Spela igen</button><button class="b" data-act="intro">Byt nivå</button>`);
+}
+function ov(h){$('ovc').innerHTML=h;$('ov').scrollTop=0;$('ov').hidden=false}
+function intro(){
+ best=getBest(lvl);
+ ov(`<h2>Runväktaren</h2>
+ <p>Monster går mot din mur. Gör ord med bokstäverna. Ordet skadar monstret.</p>
+ <p><b>Välj nivå:</b></p>
+ ${Object.entries(LV).map(([k,v])=>`<button class="lv${k===lvl?' on':''}" data-lv="${k}"><b>${v.n}</b><em>${v.sub}</em><span>${v.info}</span></button>`).join('')}
+ <details><summary>Så spelar du</summary>
+ <ul><li>Tryck på ett monster för att sikta.</li>
+ <li>Tryck på bokstäver. Gör ett svenskt ord. Tryck <b>Kasta</b>.</li>
+ <li>Långa ord ger mer skada.</li>
+ <li>Efter varje ord går monstren ett steg.</li>
+ <li>Samma ord igen ger bara halv skada.</li></ul>
+ <div class="leg"><span style="background:#ff9a5c">eld: skadar alla</span><span style="background:#9fd6f5">is: monstret står still</span><span style="background:#a9df8e">läk: lagar muren</span></div>
+ </details>
+ <p>Rekord på ${LV[lvl].n.toLowerCase()}: <b>${best}</b></p>
+ <button class="b go" data-act="new">Börja</button>
+ <a class="b" href="../../index.html" style="display:grid;place-items:center;margin-top:8px;text-decoration:none">← Alla spel</a>
+ <p style="font-size:13px;color:var(--dim);margin-top:12px">Ordlista: cirka 300 000 böjda ordformer ur Den stora svenska ordlistan av Göran Andersson, fri under LGPL 3.0.</p>`);
+}
+function newGame(){
+ $('field').querySelectorAll('.en,.pop').forEach(e=>e.remove());
+ S=fresh();refill();startWave();$('ov').hidden=true;msg('Tryck på en fiende för att sikta. Bilda ett ord och kasta.');render();
+}
+
+$('hand').addEventListener('click',e=>{const b=e.target.closest('.tile');if(!b||busy||S.phase!=='play')return;const id=+b.dataset.id;
+ if(S.sel.includes(id))S.sel=S.sel.filter(x=>x!==id);else S.sel.push(id);render()});
+$('word').addEventListener('click',e=>{const b=e.target.closest('.tile');if(!b)return;S.sel=S.sel.filter(x=>x!==+b.dataset.id);render()});
+$('field').addEventListener('click',e=>{if(!S||S.phase!=='play')return;const r=$('field').getBoundingClientRect(),lane=Math.min(2,(e.clientX-r.left)/r.width*3|0);
+ const c=S.en.filter(x=>x.lane===lane).sort((a,b)=>b.step-a.step);
+ if(c.length){const i=c.findIndex(x=>x.id===S.tgt);S.tgt=c[(i+1)%c.length].id;render()}});
+$('bClr').onclick=()=>{S.sel=[];render()};
+$('bShuf').onclick=()=>{if(L().hint)return hint();S.hand.sort(()=>Math.random()-.5);render()};
+$('bSwap').onclick=()=>{if(busy||S.phase!=='play')return;S.sel=[];S.hand=[];refill();
+ if(S.freeSw>0){S.freeSw--;msg('Vinden byter dina brickor.');render()}else{msg('Du byter brickor. Fienderna rör sig.');enemyTurn()}};
+$('bCast').onclick=cast;
+$('ov').addEventListener('click',e=>{const u=e.target.closest('[data-up]');if(u)return pick(u.dataset.up);const v=e.target.closest('[data-lv]');if(v){lvl=v.dataset.lv;try{localStorage.setItem('runv-niva',lvl)}catch(x){}return intro()}if(e.target.closest('[data-act=intro]'))return intro();if(e.target.closest('[data-act=new]'))newGame()});
+addEventListener('keydown',e=>{if(!S||S.phase!=='play'||busy)return;
+ if(e.key==='Enter')cast();else if(e.key==='Backspace'){S.sel.pop();render()}else if(e.key==='Escape'){S.sel=[];render()}
+ else{const k=e.key.toLowerCase(),t=S.hand.find(t=>t.l===k&&!S.sel.includes(t.id));if(t){S.sel.push(t.id);render()}}});
+
+function boot(data){
+ fetch('words.json').then(r=>r.json()).then(a=>{
+  DICT=new Set(a);
+  if(data&&data.S){S=data.S;if(!S.lvl)S.lvl='normal';lvl=S.lvl;uid=data.uid||1e4;
+   if(S.phase==='up'&&S.offer){render();showUp()}else if(S.phase==='over'){render();over()}else{$('ov').hidden=true;render()}}
+  else intro();
+ }).catch(()=>ov('<h2>Runväktaren</h2><p>Ordboken kunde inte laddas. Ladda om sidan.</p>'));
+}
+window.claude?.hot?.snapshot?.(()=>({S,uid}));
+window.claude?.hot?.ready?window.claude.hot.ready(boot):boot(window.claude?.hot?.data??{});
+}
+</script>
+</body>
+</html>

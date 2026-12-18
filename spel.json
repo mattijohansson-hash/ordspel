@@ -1,0 +1,30 @@
+[
+  {
+    "namn": "Memory",
+    "beskrivning": "Hitta par: en bild och ett ord.",
+    "niva": "SFI A–B",
+    "ikon": "🃏",
+    "lank": "spel/memory/index.html"
+  },
+  {
+    "namn": "Ordpussel",
+    "beskrivning": "Bokstäverna är i fel ordning. Gör ordet.",
+    "niva": "SFI A–B",
+    "ikon": "🔤",
+    "lank": "spel/ordpussel/index.html"
+  },
+  {
+    "namn": "Gissa ordet",
+    "beskrivning": "Gissa en bokstav i taget.",
+    "niva": "SFI A–B",
+    "ikon": "❓",
+    "lank": "spel/gissa-ordet/index.html"
+  },
+  {
+    "namn": "Runväktaren",
+    "beskrivning": "Gör ord och stoppa monstren. Välj nivå i spelet.",
+    "niva": "SFI C–D, SVA",
+    "ikon": "🛡️",
+    "lank": "spel/runvaktaren/index.html"
+  }
+]

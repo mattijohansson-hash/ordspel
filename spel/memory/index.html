@@ -1,0 +1,107 @@
+<!DOCTYPE html>
+<html lang="sv">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Memory – Ordspel</title>
+<meta name="claude:search" content="Memory med bild och ord för SFI-deltagare. Välj tema och antal par, vänd två kort i taget och hitta emoji-bilden som hör till det svenska ordet. Ordet läses upp.">
+<link rel="stylesheet" href="../../gemensam/stil.css">
+<style>
+.bord{display:grid;grid-template-columns:repeat(var(--kol,4),minmax(0,1fr));gap:8px}
+.kort{aspect-ratio:3/4;border:0;border-radius:12px;background:var(--acc);color:#fff;display:grid;place-items:center;padding:4px;position:relative;box-shadow:0 2px 0 #0002}
+.kort::after{content:"?";font-size:30px;font-weight:800;opacity:.5}
+.kort.vänd,.kort.par{background:var(--kort);color:var(--text);border:2px solid var(--linje)}
+.kort.vänd::after,.kort.par::after{content:none}
+.kort .inne{display:none;text-align:center;overflow-wrap:anywhere}
+.kort.vänd .inne,.kort.par .inne{display:block}
+.kort .bild{font-size:clamp(30px,10vw,48px);line-height:1}
+.kort .text{font-weight:700;font-size:clamp(15px,4.4vw,20px)}
+.kort.par{border-color:var(--ok);background:#eaf6ee}
+.kort.fel{animation:skak .4s}
+@keyframes skak{25%{translate:-4px}75%{translate:4px}}
+.storlek{margin-top:16px}
+</style>
+</head>
+<body>
+<main class="sida">
+  <div class="topp">
+    <a class="tillbaka" href="../../index.html">← Alla spel</a>
+    <h1>Memory</h1>
+    <button class="ljud" id="ljud"></button>
+  </div>
+  <div id="yta"></div>
+</main>
+<script src="../../gemensam/gemensam.js"></script>
+<script>
+const yta = document.getElementById('yta');
+Ordspel.ljudknapp(document.getElementById('ljud'));
+let antalPar = Ordspel.hamta('memory-par', 6);
+
+function meny() {
+  Ordspel.valjare(yta, { bild: true, minOrd: 6, extra: lagTillAntal }, (ord, tema) => spela(ord, tema));
+}
+// Val av antal par visas under temavalet
+function lagTillAntal(val) {
+  const d = document.createElement('div'); d.className = 'storlek';
+  const rita = () => d.innerHTML = `<h2>Antal par</h2><div class="chips">${[4, 6, 8].map(n =>
+    `<button class="chip${n === antalPar ? ' på' : ''}" data-par="${n}">${n}</button>`).join('')}</div>`;
+  d.onclick = e => { const b = e.target.closest('[data-par]'); if (b) { antalPar = +b.dataset.par; Ordspel.spara('memory-par', antalPar); rita(); } };
+  rita(); val.insertBefore(d, val.lastElementChild);
+}
+
+function spela(ord, tema) {
+  const valda = Ordspel.blanda(ord).slice(0, antalPar);
+  const kort = Ordspel.blanda(valda.flatMap((o, i) => [{ par: i, typ: 'bild', o }, { par: i, typ: 'text', o }]));
+  let öppna = [], drag = 0, hittade = 0, låst = false;
+  yta.innerHTML = `
+    <div class="statusrad"><span>${tema}</span><span>Drag: <b id="drag">0</b></span></div>
+    <div class="bord" style="--kol:4">${kort.map((k, i) => `
+      <button class="kort" data-i="${i}" aria-label="Kort ${i + 1}">
+        <span class="inne">${k.typ === 'bild' ? `<span class="bild">${k.o.bild}</span>` : `<span class="text">${k.o.ord}</span>`}</span>
+      </button>`).join('')}</div>
+    <p class="meddelande" id="medd"></p>`;
+  const medd = document.getElementById('medd');
+
+  yta.querySelector('.bord').onclick = e => {
+    const b = e.target.closest('.kort'); if (!b || låst) return;
+    if (b.classList.contains('vänd') || b.classList.contains('par')) return;
+    const k = kort[+b.dataset.i];
+    b.classList.add('vänd');
+    if (k.typ === 'text') Ordspel.tala(k.o.ord);
+    öppna.push(b);
+    if (öppna.length < 2) return;
+    drag++; document.getElementById('drag').textContent = drag;
+    const [a, c] = öppna.map(x => kort[+x.dataset.i]);
+    if (a.par === c.par && a.typ !== c.typ) {
+      öppna.forEach(x => { x.classList.remove('vänd'); x.classList.add('par'); });
+      Ordspel.tala(Ordspel.medArtikel(a.o));
+      medd.textContent = Ordspel.medArtikel(a.o) + ' ' + a.o.bild; medd.className = 'meddelande ok';
+      öppna = []; hittade++;
+      if (hittade === valda.length) setTimeout(() => klar(drag, valda, tema, ord), 900);
+    } else {
+      låst = true; medd.textContent = ''; medd.className = 'meddelande';
+      setTimeout(() => { öppna.forEach(x => x.classList.remove('vänd')); öppna = []; låst = false; }, 1100);
+    }
+  };
+}
+
+function klar(drag, valda, tema, ord) {
+  const nyckel = 'memory-rekord-' + tema + '-' + valda.length;
+  const rekord = Ordspel.hamta(nyckel, null);
+  const nytt = rekord === null || drag < rekord;
+  if (nytt) Ordspel.spara(nyckel, drag);
+  yta.innerHTML = `
+    <div class="ruta klar">
+      <div class="stor">🎉</div>
+      <h2>Bra jobbat!</h2>
+      <p>Du hittade alla par på <b>${drag}</b> drag. ${nytt ? 'Nytt rekord!' : 'Rekord: ' + rekord + ' drag.'}</p>
+      <p class="dim">${valda.map(o => o.bild + ' ' + Ordspel.medArtikel(o)).join(' · ')}</p>
+      <p><button class="knapp" id="igen">Spela igen</button> <button class="knapp ljus" id="meny">Byt tema</button></p>
+    </div>`;
+  document.getElementById('igen').onclick = () => spela(ord, tema);
+  document.getElementById('meny').onclick = meny;
+}
+meny();
+</script>
+</body>
+</html>

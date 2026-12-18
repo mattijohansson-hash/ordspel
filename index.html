@@ -1,0 +1,57 @@
+<!DOCTYPE html>
+<html lang="sv">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Ordspel – spela och lär dig svenska</title>
+<meta name="claude:search" content="Ordspel är en portal med små ordspel för vuxna som lär sig svenska på SFI och SVA. Deltagaren väljer ett spel bland kort med ikon, beskrivning och nivå: memory, ordpussel, gissa ordet och Runväktaren. Ljus, lugn design för mobilen.">
+<link rel="stylesheet" href="gemensam/stil.css">
+<style>
+.hero{padding:18px 0 6px}
+.hero h1{font-size:30px;margin:0 0 4px}
+.hero p{margin:0;color:var(--dim)}
+.filter{margin:16px 0 14px}
+.spel{display:grid;gap:12px}
+.spelkort{display:flex;gap:14px;align-items:center;text-decoration:none;color:inherit;background:var(--kort);border:1px solid var(--linje);border-radius:var(--r);padding:14px 16px;transition:transform .12s,box-shadow .12s}
+.spelkort:hover{transform:translateY(-2px);box-shadow:0 6px 16px #0000000f}
+.spelkort .ikon{font-size:40px;width:56px;height:56px;display:grid;place-items:center;background:var(--acc2);border-radius:14px;flex:none}
+.spelkort h2{font-size:20px;margin:0}
+.spelkort p{margin:2px 0 0;color:var(--dim);font-size:16px}
+.niva{display:inline-block;margin-top:6px;font-size:13px;font-weight:700;color:var(--acc);background:var(--acc2);border-radius:999px;padding:2px 10px}
+footer{margin-top:28px;font-size:13px;color:var(--dim)}
+</style>
+</head>
+<body>
+<main class="sida">
+  <div class="hero">
+    <h1>Ordspel</h1>
+    <p>Spela och lär dig svenska. Välj ett spel.</p>
+  </div>
+  <div class="filter chips" id="filter"></div>
+  <div class="spel" id="spel"><p class="dim">Laddar spel …</p></div>
+  <footer>Ingen inloggning. Dina poäng sparas bara i din egen telefon eller dator.</footer>
+</main>
+<script>
+(async () => {
+  const spelEl = document.getElementById('spel'), filterEl = document.getElementById('filter');
+  let spel;
+  try { spel = await fetch('spel.json').then(r => r.json()); }
+  catch (e) { spelEl.innerHTML = '<p class="meddelande fel">Spelen kunde inte laddas. Ladda om sidan.</p>'; return; }
+
+  const nivaer = ['Alla', ...new Set(spel.map(s => s.niva).filter(Boolean))];
+  let val = 'Alla';
+  const rita = () => {
+    filterEl.innerHTML = nivaer.length > 2 ? nivaer.map(n =>
+      `<button class="chip${n === val ? ' på' : ''}" data-n="${n}">${n}</button>`).join('') : '';
+    spelEl.innerHTML = spel.filter(s => val === 'Alla' || s.niva === val).map(s => `
+      <a class="spelkort" href="${s.lank}">
+        <div class="ikon" aria-hidden="true">${s.ikon || '🎲'}</div>
+        <div><h2>${s.namn}</h2><p>${s.beskrivning || ''}</p>${s.niva ? `<span class="niva">${s.niva}</span>` : ''}</div>
+      </a>`).join('');
+  };
+  filterEl.onclick = e => { const b = e.target.closest('[data-n]'); if (b) { val = b.dataset.n; rita(); } };
+  rita();
+})();
+</script>
+</body>
+</html>
